@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: pizzeria-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: m.goloshchapov
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      LANG: en_US.utf8
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db:/coursework/db:ro
+      - ./queries:/coursework/queries:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d 'm.goloshchapov'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  postgres_data:
