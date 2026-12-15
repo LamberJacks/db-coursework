@@ -1,0 +1,837 @@
+You are now connected to database "m.goloshchapov" as user "postgres".
+Pager usage is off.
+BEGIN
+DROP INDEX
+DROP INDEX
+DROP INDEX
+DROP INDEX
+DROP INDEX
+PLANS_BEFORE_PROJECT_INDEXES
+BEFORE_01_easy
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Sort  (cost=27.48..27.87 rows=157 width=56) (actual time=0.027..0.028 rows=9 loops=1)
+   Output: pizza_id, name, size_cm, base_price
+   Sort Key: pizza.base_price, pizza.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=7
+   ->  Seq Scan on public.pizza  (cost=0.00..21.75 rows=157 width=56) (actual time=0.007..0.009 rows=9 loops=1)
+         Output: pizza_id, name, size_cm, base_price
+         Filter: (pizza.is_available AND (pizza.base_price <= '750'::numeric))
+         Rows Removed by Filter: 6
+         Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=106
+ Planning Time: 0.151 ms
+ Execution Time: 0.036 ms
+(14 rows)
+
+BEFORE_02_easy
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=17.67..17.68 rows=5 width=56) (actual time=0.017..0.018 rows=5 loops=1)
+   Output: pizza_order_id, customer_id, created_at, status
+   Buffers: shared hit=7
+   ->  Sort  (cost=17.67..17.69 rows=10 width=56) (actual time=0.017..0.017 rows=5 loops=1)
+         Output: pizza_order_id, customer_id, created_at, status
+         Sort Key: pizza_order.created_at DESC, pizza_order.pizza_order_id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=7
+         ->  Seq Scan on public.pizza_order  (cost=0.00..17.50 rows=10 width=56) (actual time=0.004..0.006 rows=8 loops=1)
+               Output: pizza_order_id, customer_id, created_at, status
+               Filter: (pizza_order.status = ANY ('{new,confirmed,preparing,out_for_delivery}'::text[]))
+               Rows Removed by Filter: 10
+               Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=95
+ Planning Time: 0.110 ms
+ Execution Time: 0.024 ms
+(17 rows)
+
+BEFORE_03_easy
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=29.78..30.26 rows=192 width=2) (actual time=0.012..0.013 rows=3 loops=1)
+   Output: size_cm
+   Sort Key: pizza.size_cm
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4
+   ->  HashAggregate  (cost=20.57..22.50 rows=192 width=2) (actual time=0.007..0.008 rows=3 loops=1)
+         Output: size_cm
+         Group Key: pizza.size_cm
+         Batches: 1  Memory Usage: 40kB
+         Buffers: shared hit=1
+         ->  Seq Scan on public.pizza  (cost=0.00..19.40 rows=470 width=2) (actual time=0.002..0.003 rows=15 loops=1)
+               Output: pizza_id, name, size_cm, base_price, is_vegetarian, is_available
+               Filter: pizza.is_available
+               Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=11
+ Planning Time: 0.021 ms
+ Execution Time: 0.022 ms
+(18 rows)
+
+BEFORE_04_easy
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=22.93..22.94 rows=1 width=72) (actual time=0.008..0.008 rows=1 loops=1)
+   Output: round(avg(base_price), 2), max(base_price), count(*)
+   Buffers: shared hit=1
+   ->  Seq Scan on public.pizza  (cost=0.00..19.40 rows=470 width=14) (actual time=0.001..0.002 rows=15 loops=1)
+         Output: pizza_id, name, size_cm, base_price, is_vegetarian, is_available
+         Filter: pizza.is_available
+         Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.025 ms
+ Execution Time: 0.015 ms
+(11 rows)
+
+BEFORE_05_medium
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=165.86..168.86 rows=1200 width=120) (actual time=0.051..0.053 rows=18 loops=1)
+   Output: c.full_name, o.pizza_order_id, o.status, p.name, oi.quantity, oi.unit_price
+   Sort Key: o.pizza_order_id, p.name
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=4
+   ->  Hash Join  (cost=72.98..104.49 rows=1200 width=120) (actual time=0.035..0.045 rows=18 loops=1)
+         Output: c.full_name, o.pizza_order_id, o.status, p.name, oi.quantity, oi.unit_price
+         Inner Unique: true
+         Hash Cond: (oi.pizza_id = p.pizza_id)
+         Buffers: shared hit=4
+         ->  Hash Join  (cost=41.83..70.18 rows=1200 width=96) (actual time=0.024..0.032 rows=18 loops=1)
+               Output: c.full_name, o.pizza_order_id, o.status, oi.quantity, oi.unit_price, oi.pizza_id
+               Inner Unique: true
+               Hash Cond: (o.customer_id = c.customer_id)
+               Buffers: shared hit=3
+               ->  Hash Join  (cost=21.25..46.42 rows=1200 width=72) (actual time=0.012..0.017 rows=18 loops=1)
+                     Output: o.pizza_order_id, o.status, o.customer_id, oi.quantity, oi.unit_price, oi.pizza_id
+                     Inner Unique: true
+                     Hash Cond: (oi.pizza_order_id = o.pizza_order_id)
+                     Buffers: shared hit=2
+                     ->  Seq Scan on public.order_item oi  (cost=0.00..22.00 rows=1200 width=32) (actual time=0.001..0.002 rows=18 loops=1)
+                           Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=15.00..15.00 rows=500 width=48) (actual time=0.006..0.006 rows=18 loops=1)
+                           Output: o.pizza_order_id, o.status, o.customer_id
+                           Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=48) (actual time=0.002..0.003 rows=18 loops=1)
+                                 Output: o.pizza_order_id, o.status, o.customer_id
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=14.70..14.70 rows=470 width=40) (actual time=0.006..0.006 rows=15 loops=1)
+                     Output: c.full_name, c.customer_id
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on public.customer c  (cost=0.00..14.70 rows=470 width=40) (actual time=0.002..0.004 rows=15 loops=1)
+                           Output: c.full_name, c.customer_id
+                           Buffers: shared hit=1
+         ->  Hash  (cost=19.40..19.40 rows=940 width=40) (actual time=0.006..0.006 rows=15 loops=1)
+               Output: p.name, p.pizza_id
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=1
+               ->  Seq Scan on public.pizza p  (cost=0.00..19.40 rows=940 width=40) (actual time=0.002..0.003 rows=15 loops=1)
+                     Output: p.name, p.pizza_id
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=119
+ Planning Time: 0.217 ms
+ Execution Time: 0.071 ms
+(48 rows)
+
+BEFORE_06_medium
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=17.39..17.40 rows=6 width=40) (actual time=0.025..0.026 rows=6 loops=1)
+   Output: "*VALUES*".column1, (count(o.pizza_order_id))
+   Sort Key: (count(o.pizza_order_id)) DESC, "*VALUES*".column1
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1
+   ->  HashAggregate  (cost=17.25..17.31 rows=6 width=40) (actual time=0.019..0.021 rows=6 loops=1)
+         Output: "*VALUES*".column1, count(o.pizza_order_id)
+         Group Key: "*VALUES*".column1
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=1
+         ->  Hash Right Join  (cost=0.15..17.17 rows=15 width=40) (actual time=0.010..0.016 rows=20 loops=1)
+               Output: "*VALUES*".column1, o.pizza_order_id
+               Hash Cond: (o.status = "*VALUES*".column1)
+               Buffers: shared hit=1
+               ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=40) (actual time=0.002..0.003 rows=18 loops=1)
+                     Output: o.pizza_order_id, o.customer_id, o.created_at, o.delivery_period, o.status, o.delivery_fee, o.notes
+                     Buffers: shared hit=1
+               ->  Hash  (cost=0.08..0.08 rows=6 width=32) (actual time=0.004..0.004 rows=6 loops=1)
+                     Output: "*VALUES*".column1
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=32) (actual time=0.001..0.001 rows=6 loops=1)
+                           Output: "*VALUES*".column1
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.051 ms
+ Execution Time: 0.039 ms
+(26 rows)
+
+BEFORE_07_medium
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=164.55..167.55 rows=1200 width=86) (actual time=0.045..0.047 rows=18 loops=1)
+   Output: o.pizza_order_id, c.full_name, ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee)), o.delivery_fee
+   Sort Key: ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee)) DESC, o.pizza_order_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3
+   ->  HashAggregate  (cost=85.18..103.18 rows=1200 width=86) (actual time=0.030..0.040 rows=18 loops=1)
+         Output: o.pizza_order_id, c.full_name, (sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee), o.delivery_fee
+         Group Key: o.pizza_order_id, c.full_name
+         Batches: 1  Memory Usage: 73kB
+         Buffers: shared hit=3
+         ->  Hash Join  (cost=41.83..70.18 rows=1200 width=70) (actual time=0.015..0.022 rows=18 loops=1)
+               Output: o.pizza_order_id, c.full_name, oi.quantity, oi.unit_price, o.delivery_fee
+               Inner Unique: true
+               Hash Cond: (o.customer_id = c.customer_id)
+               Buffers: shared hit=3
+               ->  Hash Join  (cost=21.25..46.42 rows=1200 width=46) (actual time=0.007..0.012 rows=18 loops=1)
+                     Output: o.pizza_order_id, o.delivery_fee, o.customer_id, oi.quantity, oi.unit_price
+                     Inner Unique: true
+                     Hash Cond: (oi.pizza_order_id = o.pizza_order_id)
+                     Buffers: shared hit=2
+                     ->  Seq Scan on public.order_item oi  (cost=0.00..22.00 rows=1200 width=24) (actual time=0.001..0.002 rows=18 loops=1)
+                           Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=15.00..15.00 rows=500 width=30) (actual time=0.004..0.005 rows=18 loops=1)
+                           Output: o.pizza_order_id, o.delivery_fee, o.customer_id
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=30) (actual time=0.001..0.002 rows=18 loops=1)
+                                 Output: o.pizza_order_id, o.delivery_fee, o.customer_id
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=14.70..14.70 rows=470 width=40) (actual time=0.006..0.006 rows=15 loops=1)
+                     Output: c.full_name, c.customer_id
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on public.customer c  (cost=0.00..14.70 rows=470 width=40) (actual time=0.002..0.003 rows=15 loops=1)
+                           Output: c.full_name, c.customer_id
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.079 ms
+ Execution Time: 0.066 ms
+(41 rows)
+
+BEFORE_08_hard
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=58.37..58.38 rows=1 width=88) (actual time=0.049..0.050 rows=1 loops=1)
+   Output: customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count, customer_totals.spent, (rank() OVER (?))
+   Sort Key: (rank() OVER (?)), customer_totals.customer_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=29
+   ->  WindowAgg  (cost=58.34..58.36 rows=1 width=88) (actual time=0.048..0.049 rows=1 loops=1)
+         Output: customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count, customer_totals.spent, rank() OVER (?)
+         Buffers: shared hit=29
+         ->  Sort  (cost=58.34..58.35 rows=1 width=80) (actual time=0.045..0.046 rows=1 loops=1)
+               Output: customer_totals.spent, customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count
+               Sort Key: customer_totals.spent DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=29
+               ->  Subquery Scan on customer_totals  (cost=58.28..58.33 rows=1 width=80) (actual time=0.042..0.045 rows=1 loops=1)
+                     Output: customer_totals.spent, customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count
+                     Buffers: shared hit=29
+                     ->  GroupAggregate  (cost=58.28..58.33 rows=1 width=80) (actual time=0.042..0.045 rows=1 loops=1)
+                           Output: c.customer_id, c.full_name, count(o.pizza_order_id), sum(((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee)))
+                           Group Key: c.customer_id
+                           Filter: (count(o.pizza_order_id) >= 2)
+                           Rows Removed by Filter: 5
+                           Buffers: shared hit=29
+                           ->  Sort  (cost=58.28..58.29 rows=2 width=80) (actual time=0.040..0.041 rows=7 loops=1)
+                                 Output: c.customer_id, c.full_name, o.pizza_order_id, ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee))
+                                 Sort Key: c.customer_id
+                                 Sort Method: quicksort  Memory: 25kB
+                                 Buffers: shared hit=29
+                                 ->  Nested Loop  (cost=41.94..58.27 rows=2 width=80) (actual time=0.031..0.039 rows=7 loops=1)
+                                       Output: c.customer_id, c.full_name, o.pizza_order_id, ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee))
+                                       Inner Unique: true
+                                       Buffers: shared hit=29
+                                       ->  GroupAggregate  (cost=41.80..41.89 rows=2 width=62) (actual time=0.021..0.025 rows=7 loops=1)
+                                             Output: o.pizza_order_id, o.customer_id, (sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee), o.delivery_fee
+                                             Group Key: o.pizza_order_id
+                                             Buffers: shared hit=15
+                                             ->  Sort  (cost=41.80..41.81 rows=5 width=46) (actual time=0.018..0.019 rows=7 loops=1)
+                                                   Output: o.pizza_order_id, o.customer_id, oi.quantity, oi.unit_price, o.delivery_fee
+                                                   Sort Key: o.pizza_order_id
+                                                   Sort Method: quicksort  Memory: 25kB
+                                                   Buffers: shared hit=15
+                                                   ->  Nested Loop  (cost=4.20..41.74 rows=5 width=46) (actual time=0.008..0.017 rows=7 loops=1)
+                                                         Output: o.pizza_order_id, o.customer_id, oi.quantity, oi.unit_price, o.delivery_fee
+                                                         Buffers: shared hit=15
+                                                         ->  Seq Scan on public.pizza_order o  (cost=0.00..16.25 rows=2 width=30) (actual time=0.002..0.003 rows=7 loops=1)
+                                                               Output: o.pizza_order_id, o.customer_id, o.created_at, o.delivery_period, o.status, o.delivery_fee, o.notes
+                                                               Filter: (o.status = 'delivered'::text)
+                                                               Rows Removed by Filter: 11
+                                                               Buffers: shared hit=1
+                                                         ->  Bitmap Heap Scan on public.order_item oi  (cost=4.20..12.68 rows=6 width=24) (actual time=0.001..0.001 rows=1 loops=7)
+                                                               Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                                                               Recheck Cond: (oi.pizza_order_id = o.pizza_order_id)
+                                                               Heap Blocks: exact=7
+                                                               Buffers: shared hit=14
+                                                               ->  Bitmap Index Scan on uq_order_item_pizza  (cost=0.00..4.20 rows=6 width=0) (actual time=0.001..0.001 rows=1 loops=7)
+                                                                     Index Cond: (oi.pizza_order_id = o.pizza_order_id)
+                                                                     Buffers: shared hit=7
+                                       ->  Index Scan using pk_customer on public.customer c  (cost=0.15..8.17 rows=1 width=40) (actual time=0.002..0.002 rows=1 loops=7)
+                                             Output: c.customer_id, c.full_name, c.phone, c.email, c.address, c.registered_at
+                                             Index Cond: (c.customer_id = o.customer_id)
+                                             Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.114 ms
+ Execution Time: 0.070 ms
+(64 rows)
+
+BEFORE_09_hard
+                                                                                              QUERY PLAN                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=185.05..187.40 rows=940 width=98) (actual time=0.123..0.125 rows=15 loops=1)
+   Output: p.name, p.size_cm, (round(COALESCE(ic.estimated_cost, '0'::numeric), 2)), (round((((p.base_price)::double precision - sm.size_median))::numeric, 2))
+   Sort Key: p.size_cm, p.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=42
+   ->  Hash Left Join  (cost=102.48..138.63 rows=940 width=98) (actual time=0.107..0.120 rows=15 loops=1)
+         Output: p.name, p.size_cm, round(COALESCE(ic.estimated_cost, '0'::numeric), 2), round((((p.base_price)::double precision - sm.size_median))::numeric, 2)
+         Inner Unique: true
+         Hash Cond: (p.pizza_id = ic.pizza_id)
+         Buffers: shared hit=42
+         ->  Hash Join  (cost=82.22..104.14 rows=940 width=64) (actual time=0.040..0.044 rows=15 loops=1)
+               Output: p.name, p.size_cm, p.base_price, p.pizza_id, sm.size_median
+               Inner Unique: true
+               Hash Cond: (p.size_cm = sm.size_cm)
+               Buffers: shared hit=11
+               ->  Seq Scan on public.pizza p  (cost=0.00..19.40 rows=940 width=56) (actual time=0.002..0.003 rows=15 loops=1)
+                     Output: p.pizza_id, p.name, p.size_cm, p.base_price, p.is_vegetarian, p.is_available
+                     Buffers: shared hit=1
+               ->  Hash  (cost=79.72..79.72 rows=200 width=10) (actual time=0.036..0.037 rows=3 loops=1)
+                     Output: sm.size_median, sm.size_cm
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=10
+                     ->  Subquery Scan on sm  (cost=65.82..79.72 rows=200 width=10) (actual time=0.026..0.036 rows=3 loops=1)
+                           Output: sm.size_median, sm.size_cm
+                           Buffers: shared hit=10
+                           ->  GroupAggregate  (cost=65.82..77.72 rows=200 width=10) (actual time=0.026..0.035 rows=3 loops=1)
+                                 Output: pizza.size_cm, percentile_cont('0.5'::double precision) WITHIN GROUP (ORDER BY ((pizza.base_price)::double precision))
+                                 Group Key: pizza.size_cm
+                                 Buffers: shared hit=10
+                                 ->  Sort  (cost=65.82..68.17 rows=940 width=16) (actual time=0.005..0.006 rows=15 loops=1)
+                                       Output: pizza.size_cm, pizza.base_price
+                                       Sort Key: pizza.size_cm
+                                       Sort Method: quicksort  Memory: 25kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on public.pizza  (cost=0.00..19.40 rows=940 width=16) (actual time=0.001..0.002 rows=15 loops=1)
+                                             Output: pizza.size_cm, pizza.base_price
+                                             Buffers: shared hit=1
+         ->  Hash  (cost=20.07..20.07 rows=15 width=40) (actual time=0.058..0.059 rows=15 loops=1)
+               Output: ic.estimated_cost, ic.pizza_id
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=31
+               ->  Subquery Scan on ic  (cost=19.73..20.07 rows=15 width=40) (actual time=0.053..0.057 rows=15 loops=1)
+                     Output: ic.estimated_cost, ic.pizza_id
+                     Buffers: shared hit=31
+                     ->  HashAggregate  (cost=19.73..19.92 rows=15 width=40) (actual time=0.053..0.055 rows=15 loops=1)
+                           Output: pi.pizza_id, sum((pi.quantity * CASE i.name WHEN 'Tomato sauce'::text THEN 0.08 WHEN 'Mozzarella'::text THEN 0.32 WHEN 'Pepperoni'::text THEN 0.45 ELSE 0.20 END))
+                           Group Key: pi.pizza_id
+                           Batches: 1  Memory Usage: 24kB
+                           Buffers: shared hit=31
+                           ->  Nested Loop  (cost=0.16..18.88 rows=57 width=45) (actual time=0.006..0.035 rows=57 loops=1)
+                                 Output: pi.pizza_id, pi.quantity, i.name
+                                 Inner Unique: true
+                                 Buffers: shared hit=31
+                                 ->  Seq Scan on public.pizza_ingredient pi  (cost=0.00..1.57 rows=57 width=21) (actual time=0.002..0.005 rows=57 loops=1)
+                                       Output: pi.pizza_id, pi.ingredient_id, pi.quantity
+                                       Buffers: shared hit=1
+                                 ->  Memoize  (cost=0.16..1.02 rows=1 width=40) (actual time=0.000..0.000 rows=1 loops=57)
+                                       Output: i.name, i.ingredient_id
+                                       Cache Key: pi.ingredient_id
+                                       Cache Mode: logical
+                                       Hits: 42  Misses: 15  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                                       Buffers: shared hit=30
+                                       ->  Index Scan using pk_ingredient on public.ingredient i  (cost=0.15..1.01 rows=1 width=40) (actual time=0.001..0.001 rows=1 loops=15)
+                                             Output: i.name, i.ingredient_id
+                                             Index Cond: (i.ingredient_id = pi.ingredient_id)
+                                             Buffers: shared hit=30
+ Planning:
+   Buffers: shared hit=85
+ Planning Time: 0.184 ms
+ Execution Time: 0.147 ms
+(70 rows)
+
+BEFORE_10_hard
+                                                                                                        QUERY PLAN                                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=278.80..281.15 rows=940 width=64) (actual time=0.045..0.047 rows=15 loops=1)
+   Output: sales.pizza_id, sales.name, sales.units_sold, sales.unique_customers, (dense_rank() OVER (?))
+   Sort Key: (dense_rank() OVER (?)), sales.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3
+   ->  WindowAgg  (cost=215.94..232.38 rows=940 width=64) (actual time=0.037..0.043 rows=15 loops=1)
+         Output: sales.pizza_id, sales.name, sales.units_sold, sales.unique_customers, dense_rank() OVER (?)
+         Run Condition: (dense_rank() OVER (?) <= 5)
+         Buffers: shared hit=3
+         ->  Sort  (cost=215.93..218.28 rows=940 width=56) (actual time=0.035..0.037 rows=15 loops=1)
+               Output: sales.units_sold, sales.pizza_id, sales.name, sales.unique_customers
+               Sort Key: sales.units_sold DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=3
+               ->  Subquery Scan on sales  (cost=142.11..169.51 rows=940 width=56) (actual time=0.026..0.034 rows=15 loops=1)
+                     Output: sales.units_sold, sales.pizza_id, sales.name, sales.unique_customers
+                     Buffers: shared hit=3
+                     ->  GroupAggregate  (cost=142.11..169.51 rows=940 width=56) (actual time=0.026..0.032 rows=15 loops=1)
+                           Output: p.pizza_id, p.name, COALESCE(sum(oi.quantity) FILTER (WHERE (o.status = 'delivered'::text)), '0'::bigint), count(DISTINCT o.customer_id) FILTER (WHERE (o.status = 'delivered'::text))
+                           Group Key: p.pizza_id
+                           Buffers: shared hit=3
+                           ->  Sort  (cost=142.11..145.11 rows=1200 width=82) (actual time=0.024..0.025 rows=18 loops=1)
+                                 Output: p.pizza_id, p.name, oi.quantity, o.status, o.customer_id
+                                 Sort Key: p.pizza_id, o.customer_id
+                                 Sort Method: quicksort  Memory: 26kB
+                                 Buffers: shared hit=3
+                                 ->  Hash Left Join  (cost=52.40..80.73 rows=1200 width=82) (actual time=0.013..0.021 rows=18 loops=1)
+                                       Output: p.pizza_id, p.name, oi.quantity, o.status, o.customer_id
+                                       Inner Unique: true
+                                       Hash Cond: (oi.pizza_order_id = o.pizza_order_id)
+                                       Buffers: shared hit=3
+                                       ->  Hash Right Join  (cost=31.15..56.31 rows=1200 width=50) (actual time=0.007..0.013 rows=18 loops=1)
+                                             Output: p.pizza_id, p.name, oi.quantity, oi.pizza_order_id
+                                             Inner Unique: true
+                                             Hash Cond: (oi.pizza_id = p.pizza_id)
+                                             Buffers: shared hit=2
+                                             ->  Seq Scan on public.order_item oi  (cost=0.00..22.00 rows=1200 width=18) (actual time=0.001..0.002 rows=18 loops=1)
+                                                   Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                                                   Buffers: shared hit=1
+                                             ->  Hash  (cost=19.40..19.40 rows=940 width=40) (actual time=0.005..0.005 rows=15 loops=1)
+                                                   Output: p.pizza_id, p.name
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   Buffers: shared hit=1
+                                                   ->  Seq Scan on public.pizza p  (cost=0.00..19.40 rows=940 width=40) (actual time=0.002..0.003 rows=15 loops=1)
+                                                         Output: p.pizza_id, p.name
+                                                         Buffers: shared hit=1
+                                       ->  Hash  (cost=15.00..15.00 rows=500 width=48) (actual time=0.004..0.004 rows=18 loops=1)
+                                             Output: o.status, o.customer_id, o.pizza_order_id
+                                             Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                             Buffers: shared hit=1
+                                             ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=48) (actual time=0.001..0.002 rows=18 loops=1)
+                                                   Output: o.status, o.customer_id, o.pizza_order_id
+                                                   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=11
+ Planning Time: 0.129 ms
+ Execution Time: 0.061 ms
+(57 rows)
+
+ROLLBACK
+PLANS_AFTER_PROJECT_INDEXES
+AFTER_01_easy
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Sort  (cost=27.48..27.87 rows=157 width=56) (actual time=0.007..0.008 rows=9 loops=1)
+   Output: pizza_id, name, size_cm, base_price
+   Sort Key: pizza.base_price, pizza.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1
+   ->  Seq Scan on public.pizza  (cost=0.00..21.75 rows=157 width=56) (actual time=0.002..0.004 rows=9 loops=1)
+         Output: pizza_id, name, size_cm, base_price
+         Filter: (pizza.is_available AND (pizza.base_price <= '750'::numeric))
+         Rows Removed by Filter: 6
+         Buffers: shared hit=1
+ Planning Time: 0.016 ms
+ Execution Time: 0.011 ms
+(12 rows)
+
+AFTER_02_easy
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=14.94..14.96 rows=5 width=56) (actual time=0.010..0.011 rows=5 loops=1)
+   Output: pizza_order_id, customer_id, created_at, status
+   Buffers: shared hit=2
+   ->  Sort  (cost=14.94..14.97 rows=10 width=56) (actual time=0.009..0.010 rows=5 loops=1)
+         Output: pizza_order_id, customer_id, created_at, status
+         Sort Key: pizza_order.created_at DESC, pizza_order.pizza_order_id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=2
+         ->  Bitmap Heap Scan on public.pizza_order  (cost=4.20..14.78 rows=10 width=56) (actual time=0.005..0.006 rows=8 loops=1)
+               Output: pizza_order_id, customer_id, created_at, status
+               Recheck Cond: (pizza_order.status = ANY ('{new,confirmed,preparing,out_for_delivery}'::text[]))
+               Heap Blocks: exact=1
+               Buffers: shared hit=2
+               ->  Bitmap Index Scan on ix_pizza_order_active_created  (cost=0.00..4.19 rows=10 width=0) (actual time=0.002..0.002 rows=16 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=31
+ Planning Time: 0.080 ms
+ Execution Time: 0.018 ms
+(19 rows)
+
+AFTER_03_easy
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=29.78..30.26 rows=192 width=2) (actual time=0.008..0.008 rows=3 loops=1)
+   Output: size_cm
+   Sort Key: pizza.size_cm
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1
+   ->  HashAggregate  (cost=20.57..22.50 rows=192 width=2) (actual time=0.006..0.007 rows=3 loops=1)
+         Output: size_cm
+         Group Key: pizza.size_cm
+         Batches: 1  Memory Usage: 40kB
+         Buffers: shared hit=1
+         ->  Seq Scan on public.pizza  (cost=0.00..19.40 rows=470 width=2) (actual time=0.002..0.003 rows=15 loops=1)
+               Output: pizza_id, name, size_cm, base_price, is_vegetarian, is_available
+               Filter: pizza.is_available
+               Buffers: shared hit=1
+ Planning Time: 0.013 ms
+ Execution Time: 0.014 ms
+(16 rows)
+
+AFTER_04_easy
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=22.93..22.94 rows=1 width=72) (actual time=0.007..0.007 rows=1 loops=1)
+   Output: round(avg(base_price), 2), max(base_price), count(*)
+   Buffers: shared hit=1
+   ->  Seq Scan on public.pizza  (cost=0.00..19.40 rows=470 width=14) (actual time=0.002..0.003 rows=15 loops=1)
+         Output: pizza_id, name, size_cm, base_price, is_vegetarian, is_available
+         Filter: pizza.is_available
+         Buffers: shared hit=1
+ Planning Time: 0.013 ms
+ Execution Time: 0.012 ms
+(9 rows)
+
+AFTER_05_medium
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=165.86..168.86 rows=1200 width=120) (actual time=0.031..0.033 rows=18 loops=1)
+   Output: c.full_name, o.pizza_order_id, o.status, p.name, oi.quantity, oi.unit_price
+   Sort Key: o.pizza_order_id, p.name
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=4
+   ->  Hash Join  (cost=72.98..104.49 rows=1200 width=120) (actual time=0.017..0.026 rows=18 loops=1)
+         Output: c.full_name, o.pizza_order_id, o.status, p.name, oi.quantity, oi.unit_price
+         Inner Unique: true
+         Hash Cond: (oi.pizza_id = p.pizza_id)
+         Buffers: shared hit=4
+         ->  Hash Join  (cost=41.83..70.18 rows=1200 width=96) (actual time=0.011..0.018 rows=18 loops=1)
+               Output: c.full_name, o.pizza_order_id, o.status, oi.quantity, oi.unit_price, oi.pizza_id
+               Inner Unique: true
+               Hash Cond: (o.customer_id = c.customer_id)
+               Buffers: shared hit=3
+               ->  Hash Join  (cost=21.25..46.42 rows=1200 width=72) (actual time=0.007..0.011 rows=18 loops=1)
+                     Output: o.pizza_order_id, o.status, o.customer_id, oi.quantity, oi.unit_price, oi.pizza_id
+                     Inner Unique: true
+                     Hash Cond: (oi.pizza_order_id = o.pizza_order_id)
+                     Buffers: shared hit=2
+                     ->  Seq Scan on public.order_item oi  (cost=0.00..22.00 rows=1200 width=32) (actual time=0.001..0.002 rows=18 loops=1)
+                           Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=15.00..15.00 rows=500 width=48) (actual time=0.004..0.004 rows=18 loops=1)
+                           Output: o.pizza_order_id, o.status, o.customer_id
+                           Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=48) (actual time=0.001..0.002 rows=18 loops=1)
+                                 Output: o.pizza_order_id, o.status, o.customer_id
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=14.70..14.70 rows=470 width=40) (actual time=0.004..0.004 rows=15 loops=1)
+                     Output: c.full_name, c.customer_id
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on public.customer c  (cost=0.00..14.70 rows=470 width=40) (actual time=0.001..0.002 rows=15 loops=1)
+                           Output: c.full_name, c.customer_id
+                           Buffers: shared hit=1
+         ->  Hash  (cost=19.40..19.40 rows=940 width=40) (actual time=0.005..0.005 rows=15 loops=1)
+               Output: p.name, p.pizza_id
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=1
+               ->  Seq Scan on public.pizza p  (cost=0.00..19.40 rows=940 width=40) (actual time=0.002..0.003 rows=15 loops=1)
+                     Output: p.name, p.pizza_id
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=34
+ Planning Time: 0.172 ms
+ Execution Time: 0.043 ms
+(48 rows)
+
+AFTER_06_medium
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=17.39..17.40 rows=6 width=40) (actual time=0.018..0.018 rows=6 loops=1)
+   Output: "*VALUES*".column1, (count(o.pizza_order_id))
+   Sort Key: (count(o.pizza_order_id)) DESC, "*VALUES*".column1
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1
+   ->  HashAggregate  (cost=17.25..17.31 rows=6 width=40) (actual time=0.015..0.016 rows=6 loops=1)
+         Output: "*VALUES*".column1, count(o.pizza_order_id)
+         Group Key: "*VALUES*".column1
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=1
+         ->  Hash Right Join  (cost=0.15..17.17 rows=15 width=40) (actual time=0.005..0.011 rows=20 loops=1)
+               Output: "*VALUES*".column1, o.pizza_order_id
+               Hash Cond: (o.status = "*VALUES*".column1)
+               Buffers: shared hit=1
+               ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=40) (actual time=0.002..0.003 rows=18 loops=1)
+                     Output: o.pizza_order_id, o.customer_id, o.created_at, o.delivery_period, o.status, o.delivery_fee, o.notes
+                     Buffers: shared hit=1
+               ->  Hash  (cost=0.08..0.08 rows=6 width=32) (actual time=0.002..0.002 rows=6 loops=1)
+                     Output: "*VALUES*".column1
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=32) (actual time=0.000..0.001 rows=6 loops=1)
+                           Output: "*VALUES*".column1
+ Planning Time: 0.033 ms
+ Execution Time: 0.028 ms
+(24 rows)
+
+AFTER_07_medium
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=164.55..167.55 rows=1200 width=86) (actual time=0.040..0.042 rows=18 loops=1)
+   Output: o.pizza_order_id, c.full_name, ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee)), o.delivery_fee
+   Sort Key: ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee)) DESC, o.pizza_order_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3
+   ->  HashAggregate  (cost=85.18..103.18 rows=1200 width=86) (actual time=0.026..0.036 rows=18 loops=1)
+         Output: o.pizza_order_id, c.full_name, (sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee), o.delivery_fee
+         Group Key: o.pizza_order_id, c.full_name
+         Batches: 1  Memory Usage: 73kB
+         Buffers: shared hit=3
+         ->  Hash Join  (cost=41.83..70.18 rows=1200 width=70) (actual time=0.012..0.019 rows=18 loops=1)
+               Output: o.pizza_order_id, c.full_name, oi.quantity, oi.unit_price, o.delivery_fee
+               Inner Unique: true
+               Hash Cond: (o.customer_id = c.customer_id)
+               Buffers: shared hit=3
+               ->  Hash Join  (cost=21.25..46.42 rows=1200 width=46) (actual time=0.006..0.010 rows=18 loops=1)
+                     Output: o.pizza_order_id, o.delivery_fee, o.customer_id, oi.quantity, oi.unit_price
+                     Inner Unique: true
+                     Hash Cond: (oi.pizza_order_id = o.pizza_order_id)
+                     Buffers: shared hit=2
+                     ->  Seq Scan on public.order_item oi  (cost=0.00..22.00 rows=1200 width=24) (actual time=0.001..0.002 rows=18 loops=1)
+                           Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=15.00..15.00 rows=500 width=30) (actual time=0.004..0.004 rows=18 loops=1)
+                           Output: o.pizza_order_id, o.delivery_fee, o.customer_id
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=30) (actual time=0.001..0.002 rows=18 loops=1)
+                                 Output: o.pizza_order_id, o.delivery_fee, o.customer_id
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=14.70..14.70 rows=470 width=40) (actual time=0.005..0.005 rows=15 loops=1)
+                     Output: c.full_name, c.customer_id
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on public.customer c  (cost=0.00..14.70 rows=470 width=40) (actual time=0.002..0.003 rows=15 loops=1)
+                           Output: c.full_name, c.customer_id
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.075 ms
+ Execution Time: 0.054 ms
+(41 rows)
+
+AFTER_08_hard
+                                                                                           QUERY PLAN                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=58.37..58.38 rows=1 width=88) (actual time=0.037..0.038 rows=1 loops=1)
+   Output: customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count, customer_totals.spent, (rank() OVER (?))
+   Sort Key: (rank() OVER (?)), customer_totals.customer_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=29
+   ->  WindowAgg  (cost=58.34..58.36 rows=1 width=88) (actual time=0.035..0.037 rows=1 loops=1)
+         Output: customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count, customer_totals.spent, rank() OVER (?)
+         Buffers: shared hit=29
+         ->  Sort  (cost=58.34..58.35 rows=1 width=80) (actual time=0.034..0.035 rows=1 loops=1)
+               Output: customer_totals.spent, customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count
+               Sort Key: customer_totals.spent DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=29
+               ->  Subquery Scan on customer_totals  (cost=58.28..58.33 rows=1 width=80) (actual time=0.031..0.034 rows=1 loops=1)
+                     Output: customer_totals.spent, customer_totals.customer_id, customer_totals.full_name, customer_totals.order_count
+                     Buffers: shared hit=29
+                     ->  GroupAggregate  (cost=58.28..58.33 rows=1 width=80) (actual time=0.031..0.034 rows=1 loops=1)
+                           Output: c.customer_id, c.full_name, count(o.pizza_order_id), sum(((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee)))
+                           Group Key: c.customer_id
+                           Filter: (count(o.pizza_order_id) >= 2)
+                           Rows Removed by Filter: 5
+                           Buffers: shared hit=29
+                           ->  Sort  (cost=58.28..58.29 rows=2 width=80) (actual time=0.029..0.030 rows=7 loops=1)
+                                 Output: c.customer_id, c.full_name, o.pizza_order_id, ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee))
+                                 Sort Key: c.customer_id
+                                 Sort Method: quicksort  Memory: 25kB
+                                 Buffers: shared hit=29
+                                 ->  Nested Loop  (cost=41.94..58.27 rows=2 width=80) (actual time=0.021..0.029 rows=7 loops=1)
+                                       Output: c.customer_id, c.full_name, o.pizza_order_id, ((sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee))
+                                       Inner Unique: true
+                                       Buffers: shared hit=29
+                                       ->  GroupAggregate  (cost=41.80..41.89 rows=2 width=62) (actual time=0.019..0.023 rows=7 loops=1)
+                                             Output: o.pizza_order_id, o.customer_id, (sum(((oi.quantity)::numeric * oi.unit_price)) + o.delivery_fee), o.delivery_fee
+                                             Group Key: o.pizza_order_id
+                                             Buffers: shared hit=15
+                                             ->  Sort  (cost=41.80..41.81 rows=5 width=46) (actual time=0.016..0.017 rows=7 loops=1)
+                                                   Output: o.pizza_order_id, o.customer_id, oi.quantity, oi.unit_price, o.delivery_fee
+                                                   Sort Key: o.pizza_order_id
+                                                   Sort Method: quicksort  Memory: 25kB
+                                                   Buffers: shared hit=15
+                                                   ->  Nested Loop  (cost=4.20..41.74 rows=5 width=46) (actual time=0.006..0.015 rows=7 loops=1)
+                                                         Output: o.pizza_order_id, o.customer_id, oi.quantity, oi.unit_price, o.delivery_fee
+                                                         Buffers: shared hit=15
+                                                         ->  Seq Scan on public.pizza_order o  (cost=0.00..16.25 rows=2 width=30) (actual time=0.002..0.003 rows=7 loops=1)
+                                                               Output: o.pizza_order_id, o.customer_id, o.created_at, o.delivery_period, o.status, o.delivery_fee, o.notes
+                                                               Filter: (o.status = 'delivered'::text)
+                                                               Rows Removed by Filter: 11
+                                                               Buffers: shared hit=1
+                                                         ->  Bitmap Heap Scan on public.order_item oi  (cost=4.20..12.68 rows=6 width=24) (actual time=0.001..0.001 rows=1 loops=7)
+                                                               Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                                                               Recheck Cond: (oi.pizza_order_id = o.pizza_order_id)
+                                                               Heap Blocks: exact=7
+                                                               Buffers: shared hit=14
+                                                               ->  Bitmap Index Scan on ix_order_item_pizza_order_id  (cost=0.00..4.20 rows=6 width=0) (actual time=0.001..0.001 rows=1 loops=7)
+                                                                     Index Cond: (oi.pizza_order_id = o.pizza_order_id)
+                                                                     Buffers: shared hit=7
+                                       ->  Index Scan using pk_customer on public.customer c  (cost=0.15..8.17 rows=1 width=40) (actual time=0.000..0.000 rows=1 loops=7)
+                                             Output: c.customer_id, c.full_name, c.phone, c.email, c.address, c.registered_at
+                                             Index Cond: (c.customer_id = o.customer_id)
+                                             Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.127 ms
+ Execution Time: 0.053 ms
+(64 rows)
+
+AFTER_09_hard
+                                                                                              QUERY PLAN                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=185.05..187.40 rows=940 width=98) (actual time=0.086..0.087 rows=15 loops=1)
+   Output: p.name, p.size_cm, (round(COALESCE(ic.estimated_cost, '0'::numeric), 2)), (round((((p.base_price)::double precision - sm.size_median))::numeric, 2))
+   Sort Key: p.size_cm, p.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=33
+   ->  Hash Left Join  (cost=102.48..138.63 rows=940 width=98) (actual time=0.071..0.083 rows=15 loops=1)
+         Output: p.name, p.size_cm, round(COALESCE(ic.estimated_cost, '0'::numeric), 2), round((((p.base_price)::double precision - sm.size_median))::numeric, 2)
+         Inner Unique: true
+         Hash Cond: (p.pizza_id = ic.pizza_id)
+         Buffers: shared hit=33
+         ->  Hash Join  (cost=82.22..104.14 rows=940 width=64) (actual time=0.016..0.020 rows=15 loops=1)
+               Output: p.name, p.size_cm, p.base_price, p.pizza_id, sm.size_median
+               Inner Unique: true
+               Hash Cond: (p.size_cm = sm.size_cm)
+               Buffers: shared hit=2
+               ->  Seq Scan on public.pizza p  (cost=0.00..19.40 rows=940 width=56) (actual time=0.002..0.002 rows=15 loops=1)
+                     Output: p.pizza_id, p.name, p.size_cm, p.base_price, p.is_vegetarian, p.is_available
+                     Buffers: shared hit=1
+               ->  Hash  (cost=79.72..79.72 rows=200 width=10) (actual time=0.014..0.014 rows=3 loops=1)
+                     Output: sm.size_median, sm.size_cm
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Subquery Scan on sm  (cost=65.82..79.72 rows=200 width=10) (actual time=0.009..0.013 rows=3 loops=1)
+                           Output: sm.size_median, sm.size_cm
+                           Buffers: shared hit=1
+                           ->  GroupAggregate  (cost=65.82..77.72 rows=200 width=10) (actual time=0.009..0.013 rows=3 loops=1)
+                                 Output: pizza.size_cm, percentile_cont('0.5'::double precision) WITHIN GROUP (ORDER BY ((pizza.base_price)::double precision))
+                                 Group Key: pizza.size_cm
+                                 Buffers: shared hit=1
+                                 ->  Sort  (cost=65.82..68.17 rows=940 width=16) (actual time=0.004..0.005 rows=15 loops=1)
+                                       Output: pizza.size_cm, pizza.base_price
+                                       Sort Key: pizza.size_cm
+                                       Sort Method: quicksort  Memory: 25kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on public.pizza  (cost=0.00..19.40 rows=940 width=16) (actual time=0.001..0.002 rows=15 loops=1)
+                                             Output: pizza.size_cm, pizza.base_price
+                                             Buffers: shared hit=1
+         ->  Hash  (cost=20.07..20.07 rows=15 width=40) (actual time=0.052..0.052 rows=15 loops=1)
+               Output: ic.estimated_cost, ic.pizza_id
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=31
+               ->  Subquery Scan on ic  (cost=19.73..20.07 rows=15 width=40) (actual time=0.047..0.051 rows=15 loops=1)
+                     Output: ic.estimated_cost, ic.pizza_id
+                     Buffers: shared hit=31
+                     ->  HashAggregate  (cost=19.73..19.92 rows=15 width=40) (actual time=0.047..0.049 rows=15 loops=1)
+                           Output: pi.pizza_id, sum((pi.quantity * CASE i.name WHEN 'Tomato sauce'::text THEN 0.08 WHEN 'Mozzarella'::text THEN 0.32 WHEN 'Pepperoni'::text THEN 0.45 ELSE 0.20 END))
+                           Group Key: pi.pizza_id
+                           Batches: 1  Memory Usage: 24kB
+                           Buffers: shared hit=31
+                           ->  Nested Loop  (cost=0.16..18.88 rows=57 width=45) (actual time=0.004..0.031 rows=57 loops=1)
+                                 Output: pi.pizza_id, pi.quantity, i.name
+                                 Inner Unique: true
+                                 Buffers: shared hit=31
+                                 ->  Seq Scan on public.pizza_ingredient pi  (cost=0.00..1.57 rows=57 width=21) (actual time=0.001..0.004 rows=57 loops=1)
+                                       Output: pi.pizza_id, pi.ingredient_id, pi.quantity
+                                       Buffers: shared hit=1
+                                 ->  Memoize  (cost=0.16..1.02 rows=1 width=40) (actual time=0.000..0.000 rows=1 loops=57)
+                                       Output: i.name, i.ingredient_id
+                                       Cache Key: pi.ingredient_id
+                                       Cache Mode: logical
+                                       Hits: 42  Misses: 15  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                                       Buffers: shared hit=30
+                                       ->  Index Scan using pk_ingredient on public.ingredient i  (cost=0.15..1.01 rows=1 width=40) (actual time=0.000..0.000 rows=1 loops=15)
+                                             Output: i.name, i.ingredient_id
+                                             Index Cond: (i.ingredient_id = pi.ingredient_id)
+                                             Buffers: shared hit=30
+ Planning:
+   Buffers: shared hit=21
+ Planning Time: 0.125 ms
+ Execution Time: 0.105 ms
+(70 rows)
+
+AFTER_10_hard
+                                                                                                        QUERY PLAN                                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=278.80..281.15 rows=940 width=64) (actual time=0.047..0.049 rows=15 loops=1)
+   Output: sales.pizza_id, sales.name, sales.units_sold, sales.unique_customers, (dense_rank() OVER (?))
+   Sort Key: (dense_rank() OVER (?)), sales.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3
+   ->  WindowAgg  (cost=215.94..232.38 rows=940 width=64) (actual time=0.038..0.044 rows=15 loops=1)
+         Output: sales.pizza_id, sales.name, sales.units_sold, sales.unique_customers, dense_rank() OVER (?)
+         Run Condition: (dense_rank() OVER (?) <= 5)
+         Buffers: shared hit=3
+         ->  Sort  (cost=215.93..218.28 rows=940 width=56) (actual time=0.036..0.038 rows=15 loops=1)
+               Output: sales.units_sold, sales.pizza_id, sales.name, sales.unique_customers
+               Sort Key: sales.units_sold DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=3
+               ->  Subquery Scan on sales  (cost=142.11..169.51 rows=940 width=56) (actual time=0.027..0.035 rows=15 loops=1)
+                     Output: sales.units_sold, sales.pizza_id, sales.name, sales.unique_customers
+                     Buffers: shared hit=3
+                     ->  GroupAggregate  (cost=142.11..169.51 rows=940 width=56) (actual time=0.027..0.033 rows=15 loops=1)
+                           Output: p.pizza_id, p.name, COALESCE(sum(oi.quantity) FILTER (WHERE (o.status = 'delivered'::text)), '0'::bigint), count(DISTINCT o.customer_id) FILTER (WHERE (o.status = 'delivered'::text))
+                           Group Key: p.pizza_id
+                           Buffers: shared hit=3
+                           ->  Sort  (cost=142.11..145.11 rows=1200 width=82) (actual time=0.025..0.026 rows=18 loops=1)
+                                 Output: p.pizza_id, p.name, oi.quantity, o.status, o.customer_id
+                                 Sort Key: p.pizza_id, o.customer_id
+                                 Sort Method: quicksort  Memory: 26kB
+                                 Buffers: shared hit=3
+                                 ->  Hash Left Join  (cost=52.40..80.73 rows=1200 width=82) (actual time=0.014..0.022 rows=18 loops=1)
+                                       Output: p.pizza_id, p.name, oi.quantity, o.status, o.customer_id
+                                       Inner Unique: true
+                                       Hash Cond: (oi.pizza_order_id = o.pizza_order_id)
+                                       Buffers: shared hit=3
+                                       ->  Hash Right Join  (cost=31.15..56.31 rows=1200 width=50) (actual time=0.009..0.014 rows=18 loops=1)
+                                             Output: p.pizza_id, p.name, oi.quantity, oi.pizza_order_id
+                                             Inner Unique: true
+                                             Hash Cond: (oi.pizza_id = p.pizza_id)
+                                             Buffers: shared hit=2
+                                             ->  Seq Scan on public.order_item oi  (cost=0.00..22.00 rows=1200 width=18) (actual time=0.001..0.002 rows=18 loops=1)
+                                                   Output: oi.order_item_id, oi.pizza_order_id, oi.pizza_id, oi.quantity, oi.unit_price
+                                                   Buffers: shared hit=1
+                                             ->  Hash  (cost=19.40..19.40 rows=940 width=40) (actual time=0.006..0.006 rows=15 loops=1)
+                                                   Output: p.pizza_id, p.name
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   Buffers: shared hit=1
+                                                   ->  Seq Scan on public.pizza p  (cost=0.00..19.40 rows=940 width=40) (actual time=0.003..0.004 rows=15 loops=1)
+                                                         Output: p.pizza_id, p.name
+                                                         Buffers: shared hit=1
+                                       ->  Hash  (cost=15.00..15.00 rows=500 width=48) (actual time=0.004..0.004 rows=18 loops=1)
+                                             Output: o.status, o.customer_id, o.pizza_order_id
+                                             Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                             Buffers: shared hit=1
+                                             ->  Seq Scan on public.pizza_order o  (cost=0.00..15.00 rows=500 width=48) (actual time=0.001..0.002 rows=18 loops=1)
+                                                   Output: o.status, o.customer_id, o.pizza_order_id
+                                                   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.131 ms
+ Execution Time: 0.065 ms
+(57 rows)
+
