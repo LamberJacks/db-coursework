@@ -556,7 +556,7 @@ CREATE INDEX ix_order_item_pizza_id ON public.order_item USING btree (pizza_id);
 -- Name: ix_order_item_pizza_order_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX ix_order_item_pizza_order_id ON public.order_item USING btree (pizza_order_id);
+CREATE INDEX ix_order_item_pizza_order_id ON public.order_item USING btree (pizza_order_id) INCLUDE (pizza_id, quantity, unit_price);
 
 
 --
