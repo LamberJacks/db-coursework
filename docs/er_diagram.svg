@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+<defs><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#42464a"/></pattern><filter id="glow" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<style>
+text{font-family:Arial,Helvetica,sans-serif}.bg{fill:#171819}.grid{fill:url(#grid)}.card{fill:#222324;stroke:#80c8d6;stroke-width:2;filter:url(#glow)}.head{fill:#b22626}.title{fill:#f4f4f4;font-size:23px;font-weight:600}.field{fill:#e2e2e2;font-size:18px}.type{fill:#989b9e;font-size:16px}.tag{fill:#ffd44f;font-size:14px;font-weight:bold}.divider{stroke:#a8aaac;stroke-width:1.4}.edge{stroke:#d7d7d7;stroke-width:2.5;fill:none}.cardinality{fill:#f4f4f4;font-size:16px;font-weight:bold}.relation{fill:#bfc3c5;font-size:14px}
+</style><rect class="bg" width="100%" height="100%"/><rect class="grid" width="100%" height="100%"/>
+<text x="80" y="55" fill="#f2f2f2" font-size="29" font-weight="700">ER-диаграмма базы данных пиццерии</text>
+
+<path class="edge" d="M 500,257 C 530,257 550,257 585,257"/>
+<text class="cardinality" x="508" y="244">1</text><text class="cardinality" x="543" y="244">0..N</text><text class="relation" text-anchor="middle" x="542" y="281">places</text>
+<path class="edge" d="M 1015,257 C 1045,257 1065,257 1100,257"/>
+<text class="cardinality" x="1023" y="244">1</text><text class="cardinality" x="1058" y="244">0..N</text><text class="relation" text-anchor="middle" x="1057" y="281">contains</text>
+<path class="edge" d="M 1315,385 C 1315,450 1315,535 1315,620"/>
+<text class="cardinality" x="1327" y="438">0..N</text><text class="cardinality" x="1327" y="603">1</text><text class="relation" x="1335" y="520">refers to</text>
+<path class="edge" d="M 500,755 C 530,755 550,755 585,755"/>
+<text class="cardinality" x="508" y="742">1</text><text class="cardinality" x="543" y="742">0..N</text><text class="relation" text-anchor="middle" x="542" y="779">used in</text>
+<path class="edge" d="M 1015,755 C 1045,755 1065,755 1100,755"/>
+<text class="cardinality" x="1023" y="742">0..N</text><text class="cardinality" x="1058" y="742">1</text><text class="relation" text-anchor="middle" x="1057" y="779">recipe for</text>
+<rect class="card" x="70" y="105" width="430" height="318" rx="12"/>
+<path class="head" d="M82,105 H488 Q500,105 500,117 V159 H70 V117 Q70,105 82,105 Z"/>
+<text class="title" text-anchor="middle" x="285.0" y="140">public: customer</text>
+<text class="tag" x="92" y="187">PK</text>
+<text class="field" x="167" y="187">customer_id</text><text class="type" text-anchor="end" x="482" y="187">bigint</text>
+<line class="divider" x1="70" y1="203" x2="500" y2="203"/>
+<text class="field" x="92" y="231">full_name</text><text class="type" text-anchor="end" x="482" y="231">text</text>
+<line class="divider" x1="70" y1="247" x2="500" y2="247"/>
+<text class="tag" x="92" y="275">UQ</text>
+<text class="field" x="167" y="275">phone</text><text class="type" text-anchor="end" x="482" y="275">text</text>
+<line class="divider" x1="70" y1="291" x2="500" y2="291"/>
+<text class="tag" x="92" y="319">UQ</text>
+<text class="field" x="167" y="319">email</text><text class="type" text-anchor="end" x="482" y="319">text</text>
+<line class="divider" x1="70" y1="335" x2="500" y2="335"/>
+<text class="field" x="92" y="363">address</text><text class="type" text-anchor="end" x="482" y="363">text</text>
+<line class="divider" x1="70" y1="379" x2="500" y2="379"/>
+<text class="field" x="92" y="407">registered_at</text><text class="type" text-anchor="end" x="482" y="407">timestamptz</text>
+<rect class="card" x="585" y="105" width="430" height="362" rx="12"/>
+<path class="head" d="M597,105 H1003 Q1015,105 1015,117 V159 H585 V117 Q585,105 597,105 Z"/>
+<text class="title" text-anchor="middle" x="800.0" y="140">public: pizza_order</text>
+<text class="tag" x="607" y="187">PK</text>
+<text class="field" x="682" y="187">pizza_order_id</text><text class="type" text-anchor="end" x="997" y="187">bigint</text>
+<line class="divider" x1="585" y1="203" x2="1015" y2="203"/>
+<text class="tag" x="607" y="231">FK</text>
+<text class="field" x="682" y="231">customer_id</text><text class="type" text-anchor="end" x="997" y="231">bigint</text>
+<line class="divider" x1="585" y1="247" x2="1015" y2="247"/>
+<text class="field" x="607" y="275">created_at</text><text class="type" text-anchor="end" x="997" y="275">timestamptz</text>
+<line class="divider" x1="585" y1="291" x2="1015" y2="291"/>
+<text class="field" x="607" y="319">delivery_period</text><text class="type" text-anchor="end" x="997" y="319">tstzrange</text>
+<line class="divider" x1="585" y1="335" x2="1015" y2="335"/>
+<text class="field" x="607" y="363">status</text><text class="type" text-anchor="end" x="997" y="363">text</text>
+<line class="divider" x1="585" y1="379" x2="1015" y2="379"/>
+<text class="field" x="607" y="407">delivery_fee</text><text class="type" text-anchor="end" x="997" y="407">numeric(8,2)</text>
+<line class="divider" x1="585" y1="423" x2="1015" y2="423"/>
+<text class="tag" x="607" y="451">NULL</text>
+<text class="field" x="682" y="451">notes</text><text class="type" text-anchor="end" x="997" y="451">text</text>
+<rect class="card" x="1100" y="105" width="430" height="274" rx="12"/>
+<path class="head" d="M1112,105 H1518 Q1530,105 1530,117 V159 H1100 V117 Q1100,105 1112,105 Z"/>
+<text class="title" text-anchor="middle" x="1315.0" y="140">public: order_item</text>
+<text class="tag" x="1122" y="187">PK</text>
+<text class="field" x="1197" y="187">order_item_id</text><text class="type" text-anchor="end" x="1512" y="187">bigint</text>
+<line class="divider" x1="1100" y1="203" x2="1530" y2="203"/>
+<text class="tag" x="1122" y="231">FK</text>
+<text class="field" x="1197" y="231">pizza_order_id</text><text class="type" text-anchor="end" x="1512" y="231">bigint</text>
+<line class="divider" x1="1100" y1="247" x2="1530" y2="247"/>
+<text class="tag" x="1122" y="275">FK</text>
+<text class="field" x="1197" y="275">pizza_id</text><text class="type" text-anchor="end" x="1512" y="275">bigint</text>
+<line class="divider" x1="1100" y1="291" x2="1530" y2="291"/>
+<text class="field" x="1122" y="319">quantity</text><text class="type" text-anchor="end" x="1512" y="319">smallint</text>
+<line class="divider" x1="1100" y1="335" x2="1530" y2="335"/>
+<text class="field" x="1122" y="363">unit_price</text><text class="type" text-anchor="end" x="1512" y="363">numeric(8,2)</text>
+<rect class="card" x="70" y="620" width="430" height="274" rx="12"/>
+<path class="head" d="M82,620 H488 Q500,620 500,632 V674 H70 V632 Q70,620 82,620 Z"/>
+<text class="title" text-anchor="middle" x="285.0" y="655">public: ingredient</text>
+<text class="tag" x="92" y="702">PK</text>
+<text class="field" x="167" y="702">ingredient_id</text><text class="type" text-anchor="end" x="482" y="702">bigint</text>
+<line class="divider" x1="70" y1="718" x2="500" y2="718"/>
+<text class="tag" x="92" y="746">UQ</text>
+<text class="field" x="167" y="746">name</text><text class="type" text-anchor="end" x="482" y="746">text</text>
+<line class="divider" x1="70" y1="762" x2="500" y2="762"/>
+<text class="field" x="92" y="790">unit</text><text class="type" text-anchor="end" x="482" y="790">text</text>
+<line class="divider" x1="70" y1="806" x2="500" y2="806"/>
+<text class="field" x="92" y="834">stock_quantity</text><text class="type" text-anchor="end" x="482" y="834">numeric(10,2)</text>
+<line class="divider" x1="70" y1="850" x2="500" y2="850"/>
+<text class="field" x="92" y="878">reorder_level</text><text class="type" text-anchor="end" x="482" y="878">numeric(10,2)</text>
+<rect class="card" x="585" y="620" width="430" height="186" rx="12"/>
+<path class="head" d="M597,620 H1003 Q1015,620 1015,632 V674 H585 V632 Q585,620 597,620 Z"/>
+<text class="title" text-anchor="middle" x="800.0" y="655">public: pizza_ingredient</text>
+<text class="tag" x="607" y="702">PK, FK</text>
+<text class="field" x="699" y="702">pizza_id</text><text class="type" text-anchor="end" x="997" y="702">bigint</text>
+<line class="divider" x1="585" y1="718" x2="1015" y2="718"/>
+<text class="tag" x="607" y="746">PK, FK</text>
+<text class="field" x="699" y="746">ingredient_id</text><text class="type" text-anchor="end" x="997" y="746">bigint</text>
+<line class="divider" x1="585" y1="762" x2="1015" y2="762"/>
+<text class="field" x="607" y="790">quantity</text><text class="type" text-anchor="end" x="997" y="790">numeric(8,2)</text>
+<rect class="card" x="1100" y="620" width="430" height="318" rx="12"/>
+<path class="head" d="M1112,620 H1518 Q1530,620 1530,632 V674 H1100 V632 Q1100,620 1112,620 Z"/>
+<text class="title" text-anchor="middle" x="1315.0" y="655">public: pizza</text>
+<text class="tag" x="1122" y="702">PK</text>
+<text class="field" x="1197" y="702">pizza_id</text><text class="type" text-anchor="end" x="1512" y="702">bigint</text>
+<line class="divider" x1="1100" y1="718" x2="1530" y2="718"/>
+<text class="tag" x="1122" y="746">UQ</text>
+<text class="field" x="1197" y="746">name</text><text class="type" text-anchor="end" x="1512" y="746">text</text>
+<line class="divider" x1="1100" y1="762" x2="1530" y2="762"/>
+<text class="field" x="1122" y="790">size_cm</text><text class="type" text-anchor="end" x="1512" y="790">smallint</text>
+<line class="divider" x1="1100" y1="806" x2="1530" y2="806"/>
+<text class="field" x="1122" y="834">base_price</text><text class="type" text-anchor="end" x="1512" y="834">numeric(8,2)</text>
+<line class="divider" x1="1100" y1="850" x2="1530" y2="850"/>
+<text class="field" x="1122" y="878">is_vegetarian</text><text class="type" text-anchor="end" x="1512" y="878">boolean</text>
+<line class="divider" x1="1100" y1="894" x2="1530" y2="894"/>
+<text class="field" x="1122" y="922">is_available</text><text class="type" text-anchor="end" x="1512" y="922">boolean</text>
+<text x="70" y="1083" fill="#aeb3b7" font-size="15">PK — первичный ключ · FK — внешний ключ · UQ — уникальное поле</text></svg>
