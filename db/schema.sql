@@ -85,7 +85,7 @@ CREATE TABLE order_item (
 );
 
 CREATE INDEX ix_pizza_order_customer_id ON pizza_order(customer_id);
-CREATE INDEX ix_order_item_pizza_order_id ON order_item(pizza_order_id);
+CREATE INDEX ix_order_item_pizza_order_id ON order_item(pizza_order_id) INCLUDE (pizza_id, quantity, unit_price);
 CREATE INDEX ix_order_item_pizza_id ON order_item(pizza_id);
 CREATE INDEX ix_pizza_ingredient_ingredient_id ON pizza_ingredient(ingredient_id);
 CREATE INDEX ix_pizza_order_active_created ON pizza_order(created_at DESC) WHERE status IN ('new','confirmed','preparing','out_for_delivery');
