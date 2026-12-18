@@ -2,15 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict 4BQbqunHJctOTlAQkYdomUPLeYR1fZrKu12ygs4j66jgFAbYnkS8lghMcQE9gKb
-
--- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
--- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
+-- Dumped from database version 16.8 (Homebrew)
+-- Dumped by pg_dump version 16.8 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -19,22 +16,19 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
-DROP DATABASE IF EXISTS "m.goloshchapov";
+DROP DATABASE IF EXISTS m.goloshchapov;
 --
 -- Name: m.goloshchapov; Type: DATABASE; Schema: -; Owner: -
 --
 
-CREATE DATABASE "m.goloshchapov" WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'C';
+CREATE DATABASE m.goloshchapov WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'C';
 
 
-\unrestrict 4BQbqunHJctOTlAQkYdomUPLeYR1fZrKu12ygs4j66jgFAbYnkS8lghMcQE9gKb
-\connect "m.goloshchapov"
-\restrict 4BQbqunHJctOTlAQkYdomUPLeYR1fZrKu12ygs4j66jgFAbYnkS8lghMcQE9gKb
+\connect m.goloshchapov
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -94,37 +88,6 @@ ALTER TABLE public.customer ALTER COLUMN customer_id ADD GENERATED ALWAYS AS IDE
 
 
 --
--- Name: ingredient; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.ingredient (
-    ingredient_id bigint NOT NULL,
-    name text NOT NULL,
-    unit text NOT NULL,
-    stock_quantity numeric(10,2) DEFAULT 0 NOT NULL,
-    reorder_level numeric(10,2) DEFAULT 0 NOT NULL,
-    CONSTRAINT ck_ingredient_name CHECK (((length(name) >= 2) AND (length(name) <= 60))),
-    CONSTRAINT ck_ingredient_reorder_level CHECK ((reorder_level >= (0)::numeric)),
-    CONSTRAINT ck_ingredient_stock CHECK ((stock_quantity >= (0)::numeric)),
-    CONSTRAINT ck_ingredient_unit CHECK ((unit = ANY (ARRAY['g'::text, 'ml'::text, 'piece'::text])))
-);
-
-
---
--- Name: ingredient_ingredient_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-ALTER TABLE public.ingredient ALTER COLUMN ingredient_id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME public.ingredient_ingredient_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
-
---
 -- Name: order_item; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -171,18 +134,6 @@ CREATE TABLE public.pizza (
 
 
 --
--- Name: pizza_ingredient; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.pizza_ingredient (
-    pizza_id bigint NOT NULL,
-    ingredient_id bigint NOT NULL,
-    quantity numeric(8,2) NOT NULL,
-    CONSTRAINT ck_pizza_ingredient_quantity CHECK ((quantity > (0)::numeric))
-);
-
-
---
 -- Name: pizza_order; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -190,13 +141,11 @@ CREATE TABLE public.pizza_order (
     pizza_order_id bigint NOT NULL,
     customer_id bigint NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    delivery_period tstzrange NOT NULL,
+    pickup_period tstzrange NOT NULL,
     status text DEFAULT 'new'::text NOT NULL,
-    delivery_fee numeric(8,2) DEFAULT 0 NOT NULL,
     notes text,
-    CONSTRAINT ck_order_delivery_period CHECK (((NOT isempty(delivery_period)) AND lower_inc(delivery_period) AND (NOT upper_inc(delivery_period)))),
-    CONSTRAINT ck_pizza_order_delivery_fee CHECK ((delivery_fee >= (0)::numeric)),
-    CONSTRAINT ck_pizza_order_status CHECK ((status = ANY (ARRAY['new'::text, 'confirmed'::text, 'preparing'::text, 'out_for_delivery'::text, 'delivered'::text, 'cancelled'::text])))
+    CONSTRAINT ck_pizza_order_pickup_period CHECK (((NOT isempty(pickup_period)) AND lower_inc(pickup_period) AND (NOT upper_inc(pickup_period)))),
+    CONSTRAINT ck_pizza_order_status CHECK ((status = ANY (ARRAY['new'::text, 'confirmed'::text, 'preparing'::text, 'ready'::text, 'completed'::text, 'cancelled'::text])))
 );
 
 
@@ -233,44 +182,21 @@ ALTER TABLE public.pizza ALTER COLUMN pizza_id ADD GENERATED ALWAYS AS IDENTITY 
 --
 
 COPY public.customer (customer_id, full_name, phone, email, address, registered_at) FROM stdin;
-1	Alex Morgan	+79000000001	alex@example.com	12 Green Street	2026-12-15 15:52:37.018206+00
-2	Jamie Lee	+79000000002	jamie@example.com	8 River Road	2026-12-15 15:52:37.018206+00
-3	Taylor Kim	+79000000003	\N	5 Oak Avenue	2026-12-15 15:52:37.018206+00
-4	Jordan Smith	+79000000004	jordan@example.com	19 Hill Lane	2026-12-15 15:52:37.018206+00
-5	Casey Brown	+79000000005	\N	2 Lake Street	2026-12-15 15:52:37.018206+00
-6	Riley Davis	+79000000006	riley@example.com	44 Pine Road	2026-12-15 15:52:37.018206+00
-7	Avery Wilson	+79000000007	\N	7 Birch Avenue	2026-12-15 15:52:37.018206+00
-8	Morgan Clark	+79000000008	morgan@example.com	31 Cedar Street	2026-12-15 15:52:37.018206+00
-9	Quinn Lewis	+79000000009	\N	9 Maple Road	2026-12-15 15:52:37.018206+00
-10	Drew Hall	+79000000010	drew@example.com	16 Park Lane	2026-12-15 15:52:37.018206+00
-11	Skyler Young	+79000000011	\N	21 Main Street	2026-12-15 15:52:37.018206+00
-12	Reese Allen	+79000000012	reese@example.com	3 Sunset Boulevard	2026-12-15 15:52:37.018206+00
-13	Cameron King	+79000000013	\N	27 Garden Road	2026-12-15 15:52:37.018206+00
-14	Parker Scott	+79000000014	parker@example.com	10 North Street	2026-12-15 15:52:37.018206+00
-15	Robin Green	+79000000015	\N	6 West Avenue	2026-12-15 15:52:37.018206+00
-\.
-
-
---
--- Data for Name: ingredient; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.ingredient (ingredient_id, name, unit, stock_quantity, reorder_level) FROM stdin;
-1	Tomato sauce	g	12000.00	2000.00
-2	Mozzarella	g	9000.00	1500.00
-3	Pepperoni	g	5000.00	1000.00
-4	Basil	g	800.00	200.00
-5	Parmesan	g	2500.00	400.00
-6	Mushroom	g	3500.00	700.00
-7	Pineapple	g	1800.00	300.00
-8	Ham	g	2800.00	500.00
-9	Chicken	g	4000.00	800.00
-10	Bell pepper	g	3200.00	600.00
-11	Olive	g	1600.00	300.00
-12	Spinach	g	1900.00	350.00
-13	Feta	g	1700.00	350.00
-14	Flour	g	0.00	10000.00
-15	BBQ sauce	g	2600.00	500.00
+1	Alex Morgan	+79000000001	customer1@example.com	1 Main Street	2026-12-17 21:58:26.409534+05
+2	Jamie Lee	+79000000002	customer2@example.com	2 Main Street	2026-12-16 21:58:26.409534+05
+3	Taylor Kim	+79000000003	\N	3 Main Street	2026-12-15 21:58:26.409534+05
+4	Jordan Smith	+79000000004	customer4@example.com	4 Main Street	2026-12-14 21:58:26.409534+05
+5	Casey Brown	+79000000005	customer5@example.com	5 Main Street	2026-12-13 21:58:26.409534+05
+6	Riley Davis	+79000000006	\N	6 Main Street	2026-12-12 21:58:26.409534+05
+7	Avery Wilson	+79000000007	customer7@example.com	7 Main Street	2026-12-11 21:58:26.409534+05
+8	Morgan Clark	+79000000008	customer8@example.com	8 Main Street	2026-12-10 21:58:26.409534+05
+9	Quinn Lewis	+79000000009	\N	9 Main Street	2026-12-09 21:58:26.409534+05
+10	Drew Hall	+79000000010	customer10@example.com	10 Main Street	2026-12-08 21:58:26.409534+05
+11	Skyler Young	+79000000011	customer11@example.com	11 Main Street	2026-12-07 21:58:26.409534+05
+12	Reese Allen	+79000000012	\N	12 Main Street	2026-12-06 21:58:26.409534+05
+13	Cameron King	+79000000013	customer13@example.com	13 Main Street	2026-12-05 21:58:26.409534+05
+14	Parker Scott	+79000000014	customer14@example.com	14 Main Street	2026-12-04 21:58:26.409534+05
+15	Robin Green	+79000000015	\N	15 Main Street	2026-12-03 21:58:26.409534+05
 \.
 
 
@@ -293,7 +219,7 @@ COPY public.order_item (order_item_id, pizza_order_id, pizza_id, quantity, unit_
 12	12	12	1	820.00
 13	13	13	2	990.00
 14	14	14	3	720.00
-15	15	15	1	0.00
+15	15	15	20	0.00
 16	16	1	2	490.00
 17	17	2	3	790.00
 18	18	3	1	690.00
@@ -324,93 +250,28 @@ COPY public.pizza (pizza_id, name, size_cm, base_price, is_vegetarian, is_availa
 
 
 --
--- Data for Name: pizza_ingredient; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.pizza_ingredient (pizza_id, ingredient_id, quantity) FROM stdin;
-1	3	80.00
-1	7	80.00
-1	11	80.00
-1	15	80.00
-2	2	80.00
-2	6	80.00
-2	10	80.00
-2	14	80.00
-3	1	80.00
-3	5	80.00
-3	9	80.00
-3	13	80.00
-4	4	80.00
-4	8	80.00
-4	12	80.00
-5	3	80.00
-5	7	80.00
-5	11	80.00
-5	15	80.00
-6	2	80.00
-6	6	80.00
-6	10	80.00
-6	14	80.00
-7	1	80.00
-7	5	80.00
-7	9	80.00
-7	13	80.00
-8	4	80.00
-8	8	80.00
-8	12	80.00
-9	3	80.00
-9	7	80.00
-9	11	80.00
-9	15	80.00
-10	2	80.00
-10	6	80.00
-10	10	80.00
-10	14	80.00
-11	1	80.00
-11	5	80.00
-11	9	80.00
-11	13	80.00
-12	4	80.00
-12	8	80.00
-12	12	80.00
-13	3	80.00
-13	7	80.00
-13	11	80.00
-13	15	80.00
-14	2	80.00
-14	6	80.00
-14	10	80.00
-14	14	80.00
-15	1	80.00
-15	5	80.00
-15	9	80.00
-15	13	80.00
-\.
-
-
---
 -- Data for Name: pizza_order; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.pizza_order (pizza_order_id, customer_id, created_at, delivery_period, status, delivery_fee, notes) FROM stdin;
-1	1	2026-11-29 15:52:37.022032+00	["2026-12-17 16:52:37.022032+00","2026-12-17 17:52:37.022032+00")	delivered	0.00	Leave at the door
-2	1	2026-12-14 15:52:37.022032+00	["2026-12-15 19:52:37.022032+00","2026-12-15 20:52:37.022032+00")	delivered	99.00	Leave at the door
-3	2	2026-11-28 15:52:37.022032+00	["2026-12-17 19:52:37.022032+00","2026-12-17 20:52:37.022032+00")	confirmed	99.00	Leave at the door
-4	2	2026-12-13 15:52:37.022032+00	["2026-12-15 22:52:37.022032+00","2026-12-15 23:52:37.022032+00")	confirmed	99.00	Leave at the door
-5	3	2026-11-27 15:52:37.022032+00	["2026-12-17 22:52:37.022032+00","2026-12-17 23:52:37.022032+00")	preparing	99.00	\N
-6	3	2026-12-12 15:52:37.022032+00	["2026-12-16 01:52:37.022032+00","2026-12-16 02:52:37.022032+00")	preparing	99.00	Leave at the door
-7	4	2026-12-11 15:52:37.022032+00	["2026-12-16 04:52:37.022032+00","2026-12-16 05:52:37.022032+00")	cancelled	0.00	Leave at the door
-8	5	2026-12-10 15:52:37.022032+00	["2026-12-16 07:52:37.022032+00","2026-12-16 08:52:37.022032+00")	delivered	99.00	Leave at the door
-9	6	2026-12-09 15:52:37.022032+00	["2026-12-16 10:52:37.022032+00","2026-12-16 11:52:37.022032+00")	delivered	99.00	\N
-10	7	2026-12-08 15:52:37.022032+00	["2026-12-16 13:52:37.022032+00","2026-12-16 14:52:37.022032+00")	confirmed	99.00	Leave at the door
-11	8	2026-12-07 15:52:37.022032+00	["2026-12-16 16:52:37.022032+00","2026-12-16 17:52:37.022032+00")	preparing	0.00	Leave at the door
-12	9	2026-12-06 15:52:37.022032+00	["2026-12-16 19:52:37.022032+00","2026-12-16 20:52:37.022032+00")	cancelled	99.00	Leave at the door
-13	10	2026-12-05 15:52:37.022032+00	["2026-12-16 22:52:37.022032+00","2026-12-16 23:52:37.022032+00")	delivered	99.00	Leave at the door
-14	11	2026-12-04 15:52:37.022032+00	["2026-12-17 01:52:37.022032+00","2026-12-17 02:52:37.022032+00")	delivered	99.00	Leave at the door
-15	12	2026-12-03 15:52:37.022032+00	["2026-12-17 04:52:37.022032+00","2026-12-17 05:52:37.022032+00")	confirmed	0.00	\N
-16	13	2026-12-02 15:52:37.022032+00	["2026-12-17 07:52:37.022032+00","2026-12-17 08:52:37.022032+00")	preparing	99.00	Leave at the door
-17	14	2026-12-01 15:52:37.022032+00	["2026-12-17 10:52:37.022032+00","2026-12-17 11:52:37.022032+00")	cancelled	99.00	Leave at the door
-18	15	2026-11-30 15:52:37.022032+00	["2026-12-17 13:52:37.022032+00","2026-12-17 14:52:37.022032+00")	delivered	99.00	Leave at the door
+COPY public.pizza_order (pizza_order_id, customer_id, created_at, pickup_period, status, notes) FROM stdin;
+1	1	2026-12-17 21:58:26.412798+05	["2026-12-19 00:58:26.412798+05","2026-12-19 01:58:26.412798+05")	completed	Customer note 1
+2	1	2026-12-16 21:58:26.412798+05	["2026-12-19 03:58:26.412798+05","2026-12-19 04:58:26.412798+05")	completed	Customer note 2
+3	2	2026-12-15 21:58:26.412798+05	["2026-12-19 06:58:26.412798+05","2026-12-19 07:58:26.412798+05")	completed	Customer note 3
+4	2	2026-12-14 21:58:26.412798+05	["2026-12-19 09:58:26.412798+05","2026-12-19 10:58:26.412798+05")	confirmed	Customer note 4
+5	3	2026-12-13 21:58:26.412798+05	["2026-12-19 12:58:26.412798+05","2026-12-19 13:58:26.412798+05")	preparing	\N
+6	3	2026-12-12 21:58:26.412798+05	["2026-12-19 15:58:26.412798+05","2026-12-19 16:58:26.412798+05")	cancelled	Customer note 6
+7	4	2026-12-11 21:58:26.412798+05	["2026-12-19 18:58:26.412798+05","2026-12-19 19:58:26.412798+05")	completed	Customer note 7
+8	5	2026-12-10 21:58:26.412798+05	["2026-12-19 21:58:26.412798+05","2026-12-19 22:58:26.412798+05")	completed	Customer note 8
+9	6	2026-12-09 21:58:26.412798+05	["2026-12-20 00:58:26.412798+05","2026-12-20 01:58:26.412798+05")	completed	Customer note 9
+10	7	2026-12-08 21:58:26.412798+05	["2026-12-20 03:58:26.412798+05","2026-12-20 04:58:26.412798+05")	confirmed	\N
+11	8	2026-12-07 21:58:26.412798+05	["2026-12-20 06:58:26.412798+05","2026-12-20 07:58:26.412798+05")	preparing	Customer note 11
+12	9	2026-12-06 21:58:26.412798+05	["2026-12-20 09:58:26.412798+05","2026-12-20 10:58:26.412798+05")	cancelled	Customer note 12
+13	10	2026-12-05 21:58:26.412798+05	["2026-12-20 12:58:26.412798+05","2026-12-20 13:58:26.412798+05")	completed	Customer note 13
+14	11	2026-12-04 21:58:26.412798+05	["2026-12-20 15:58:26.412798+05","2026-12-20 16:58:26.412798+05")	completed	Customer note 14
+15	12	2026-12-03 21:58:26.412798+05	["2026-12-20 18:58:26.412798+05","2026-12-20 19:58:26.412798+05")	confirmed	\N
+16	13	2026-12-02 21:58:26.412798+05	["2026-12-20 21:58:26.412798+05","2026-12-20 22:58:26.412798+05")	preparing	Customer note 16
+17	14	2026-12-01 21:58:26.412798+05	["2026-12-21 00:58:26.412798+05","2026-12-21 01:58:26.412798+05")	cancelled	Customer note 17
+18	15	2026-11-30 21:58:26.412798+05	["2026-12-21 03:58:26.412798+05","2026-12-21 04:58:26.412798+05")	completed	Customer note 18
 \.
 
 
@@ -418,43 +279,36 @@ COPY public.pizza_order (pizza_order_id, customer_id, created_at, delivery_perio
 -- Name: customer_customer_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.customer_customer_id_seq', 23, true);
-
-
---
--- Name: ingredient_ingredient_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.ingredient_ingredient_id_seq', 15, true);
+SELECT pg_catalog.setval('public.customer_customer_id_seq', 17, true);
 
 
 --
 -- Name: order_item_order_item_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.order_item_order_item_id_seq', 18, true);
+SELECT pg_catalog.setval('public.order_item_order_item_id_seq', 20, true);
 
 
 --
 -- Name: pizza_order_pizza_order_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.pizza_order_pizza_order_id_seq', 34, true);
+SELECT pg_catalog.setval('public.pizza_order_pizza_order_id_seq', 22, true);
 
 
 --
 -- Name: pizza_pizza_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.pizza_pizza_id_seq', 23, true);
+SELECT pg_catalog.setval('public.pizza_pizza_id_seq', 15, true);
 
 
 --
--- Name: pizza_order ex_customer_delivery_overlap; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: pizza_order ex_customer_pickup_overlap; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.pizza_order
-    ADD CONSTRAINT ex_customer_delivery_overlap EXCLUDE USING gist (customer_id WITH =, delivery_period WITH &&) WHERE ((status <> 'cancelled'::text));
+    ADD CONSTRAINT ex_customer_pickup_overlap EXCLUDE USING gist (customer_id WITH =, pickup_period WITH &&) WHERE ((status <> 'cancelled'::text));
 
 
 --
@@ -463,14 +317,6 @@ ALTER TABLE ONLY public.pizza_order
 
 ALTER TABLE ONLY public.customer
     ADD CONSTRAINT pk_customer PRIMARY KEY (customer_id);
-
-
---
--- Name: ingredient pk_ingredient; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ingredient
-    ADD CONSTRAINT pk_ingredient PRIMARY KEY (ingredient_id);
 
 
 --
@@ -487,14 +333,6 @@ ALTER TABLE ONLY public.order_item
 
 ALTER TABLE ONLY public.pizza
     ADD CONSTRAINT pk_pizza PRIMARY KEY (pizza_id);
-
-
---
--- Name: pizza_ingredient pk_pizza_ingredient; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pizza_ingredient
-    ADD CONSTRAINT pk_pizza_ingredient PRIMARY KEY (pizza_id, ingredient_id);
 
 
 --
@@ -522,14 +360,6 @@ ALTER TABLE ONLY public.customer
 
 
 --
--- Name: ingredient uq_ingredient_name; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ingredient
-    ADD CONSTRAINT uq_ingredient_name UNIQUE (name);
-
-
---
 -- Name: order_item uq_order_item_pizza; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -553,31 +383,17 @@ CREATE INDEX ix_order_item_pizza_id ON public.order_item USING btree (pizza_id);
 
 
 --
--- Name: ix_order_item_pizza_order_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_order_item_pizza_order_id ON public.order_item USING btree (pizza_order_id) INCLUDE (pizza_id, quantity, unit_price);
-
-
---
--- Name: ix_pizza_ingredient_ingredient_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_pizza_ingredient_ingredient_id ON public.pizza_ingredient USING btree (ingredient_id);
-
-
---
--- Name: ix_pizza_order_active_created; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_pizza_order_active_created ON public.pizza_order USING btree (created_at DESC) WHERE (status = ANY (ARRAY['new'::text, 'confirmed'::text, 'preparing'::text, 'out_for_delivery'::text]));
-
-
---
 -- Name: ix_pizza_order_customer_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX ix_pizza_order_customer_id ON public.pizza_order USING btree (customer_id);
+
+
+--
+-- Name: ix_pizza_order_open_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_pizza_order_open_created ON public.pizza_order USING btree (created_at DESC) WHERE (status = ANY (ARRAY['new'::text, 'confirmed'::text, 'preparing'::text, 'ready'::text]));
 
 
 --
@@ -597,22 +413,6 @@ ALTER TABLE ONLY public.order_item
 
 
 --
--- Name: pizza_ingredient fk_pizza_ingredient_ingredient; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pizza_ingredient
-    ADD CONSTRAINT fk_pizza_ingredient_ingredient FOREIGN KEY (ingredient_id) REFERENCES public.ingredient(ingredient_id) ON UPDATE CASCADE ON DELETE RESTRICT;
-
-
---
--- Name: pizza_ingredient fk_pizza_ingredient_pizza; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pizza_ingredient
-    ADD CONSTRAINT fk_pizza_ingredient_pizza FOREIGN KEY (pizza_id) REFERENCES public.pizza(pizza_id) ON UPDATE CASCADE ON DELETE CASCADE;
-
-
---
 -- Name: pizza_order fk_pizza_order_customer; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -623,6 +423,4 @@ ALTER TABLE ONLY public.pizza_order
 --
 -- PostgreSQL database dump complete
 --
-
-\unrestrict 4BQbqunHJctOTlAQkYdomUPLeYR1fZrKu12ygs4j66jgFAbYnkS8lghMcQE9gKb
 

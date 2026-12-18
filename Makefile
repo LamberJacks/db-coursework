@@ -1,4 +1,4 @@
-.PHONY: db down dump check evidence
+.PHONY: db down dump check evidence test open
 
 db:
 	docker compose up -d
@@ -14,3 +14,9 @@ check:
 
 evidence:
 	docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f /coursework/db/check.sql > docs/evidence/query-results.txt && docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f /coursework/db/explain.sql > docs/evidence/explain-plans.txt
+
+test:
+	docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d 'm.goloshchapov' < test.sql
+
+open:
+	docker compose exec postgres psql -X -U postgres -d 'm.goloshchapov'
