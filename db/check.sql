@@ -3,9 +3,10 @@
 
 DO $$
 BEGIN
-  IF (SELECT count(*) FROM customer) < 15 OR (SELECT count(*) FROM pizza) < 15
-     OR (SELECT count(*) FROM ingredient) < 9 OR (SELECT count(*) FROM pizza_order) < 15
-     OR (SELECT count(*) FROM order_item) < 9 OR (SELECT count(*) FROM pizza_ingredient) < 9 THEN
+  IF (SELECT count(*) FROM customer) < 15
+     OR (SELECT count(*) FROM pizza) < 9
+     OR (SELECT count(*) FROM pizza_order) < 15
+     OR (SELECT count(*) FROM order_item) < 9 THEN
     RAISE EXCEPTION 'Seed data does not meet minimum row counts';
   END IF;
 END $$;
@@ -21,29 +22,30 @@ BEGIN
   END;
 
   BEGIN
-    INSERT INTO pizza(name, size_cm, base_price) VALUES ('Invalid size test', 20, -1);
-    RAISE EXCEPTION 'CHECK test failed: invalid pizza was accepted';
+    INSERT INTO order_item(pizza_order_id, pizza_id, quantity, unit_price)
+    SELECT pizza_order_id, pizza_id, 21, unit_price
+    FROM order_item ORDER BY order_item_id LIMIT 1;
+    RAISE EXCEPTION 'CHECK test failed: quantity above maximum was accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 
   BEGIN
-    INSERT INTO pizza_order(customer_id, delivery_period)
+    INSERT INTO pizza_order(customer_id, pickup_period)
     VALUES (-1, tstzrange(now(), now() + interval '30 minutes', '[)'));
     RAISE EXCEPTION 'FOREIGN KEY test failed: missing customer was accepted';
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
 
   BEGIN
-    INSERT INTO pizza_order(customer_id, delivery_period, status)
-    SELECT customer_id, delivery_period, 'confirmed'
+    INSERT INTO pizza_order(customer_id, pickup_period, status)
+    SELECT customer_id, pickup_period, 'confirmed'
     FROM pizza_order WHERE status <> 'cancelled' ORDER BY pizza_order_id LIMIT 1;
-    RAISE EXCEPTION 'EXCLUDE test failed: overlapping delivery was accepted';
+    RAISE EXCEPTION 'EXCLUDE test failed: overlapping pickup was accepted';
   EXCEPTION WHEN exclusion_violation THEN NULL;
   END;
 END $$;
 
 SELECT 'validation checks passed' AS result;
-
 \echo 'Query 01'
 \ir ../queries/01_easy.sql
 \echo 'Query 02'

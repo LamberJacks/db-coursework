@@ -1,4 +1,3 @@
-\connect "m.goloshchapov"
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 CREATE TABLE customer (
@@ -31,43 +30,18 @@ CREATE TABLE pizza (
   CONSTRAINT ck_pizza_base_price CHECK (base_price >= 0)
 );
 
-CREATE TABLE ingredient (
-  ingredient_id bigint GENERATED ALWAYS AS IDENTITY,
-  name text NOT NULL,
-  unit text NOT NULL,
-  stock_quantity numeric(10,2) NOT NULL DEFAULT 0,
-  reorder_level numeric(10,2) NOT NULL DEFAULT 0,
-  CONSTRAINT pk_ingredient PRIMARY KEY (ingredient_id),
-  CONSTRAINT uq_ingredient_name UNIQUE (name),
-  CONSTRAINT ck_ingredient_name CHECK (length(name) BETWEEN 2 AND 60),
-  CONSTRAINT ck_ingredient_unit CHECK (unit IN ('g','ml','piece')),
-  CONSTRAINT ck_ingredient_stock CHECK (stock_quantity >= 0),
-  CONSTRAINT ck_ingredient_reorder_level CHECK (reorder_level >= 0)
-);
-
-CREATE TABLE pizza_ingredient (
-  pizza_id bigint NOT NULL,
-  ingredient_id bigint NOT NULL,
-  quantity numeric(8,2) NOT NULL CHECK (quantity > 0),
-  CONSTRAINT pk_pizza_ingredient PRIMARY KEY (pizza_id, ingredient_id),
-  CONSTRAINT fk_pizza_ingredient_pizza FOREIGN KEY (pizza_id) REFERENCES pizza(pizza_id) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT fk_pizza_ingredient_ingredient FOREIGN KEY (ingredient_id) REFERENCES ingredient(ingredient_id) ON DELETE RESTRICT ON UPDATE CASCADE
-);
-
 CREATE TABLE pizza_order (
   pizza_order_id bigint GENERATED ALWAYS AS IDENTITY,
   customer_id bigint NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  delivery_period tstzrange NOT NULL,
+  pickup_period tstzrange NOT NULL,
   status text NOT NULL DEFAULT 'new',
-  delivery_fee numeric(8,2) NOT NULL DEFAULT 0,
   notes text,
   CONSTRAINT pk_pizza_order PRIMARY KEY (pizza_order_id),
-  CONSTRAINT ck_pizza_order_status CHECK (status IN ('new','confirmed','preparing','out_for_delivery','delivered','cancelled')),
-  CONSTRAINT ck_pizza_order_delivery_fee CHECK (delivery_fee >= 0),
-  CONSTRAINT ck_pizza_order_delivery_period CHECK (NOT isempty(delivery_period) AND lower_inc(delivery_period) AND NOT upper_inc(delivery_period)),
+  CONSTRAINT ck_pizza_order_status CHECK (status IN ('new','confirmed','preparing','ready','completed','cancelled')),
+  CONSTRAINT ck_pizza_order_pickup_period CHECK (NOT isempty(pickup_period) AND lower_inc(pickup_period) AND NOT upper_inc(pickup_period)),
   CONSTRAINT fk_pizza_order_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT ex_customer_delivery_overlap EXCLUDE USING gist (customer_id WITH =, delivery_period WITH &&) WHERE (status <> 'cancelled')
+  CONSTRAINT ex_customer_pickup_overlap EXCLUDE USING gist (customer_id WITH =, pickup_period WITH &&) WHERE (status <> 'cancelled')
 );
 
 CREATE TABLE order_item (
@@ -85,7 +59,6 @@ CREATE TABLE order_item (
 );
 
 CREATE INDEX ix_pizza_order_customer_id ON pizza_order(customer_id);
-CREATE INDEX ix_order_item_pizza_order_id ON order_item(pizza_order_id) INCLUDE (pizza_id, quantity, unit_price);
+-- uq_order_item_pizza already indexes the FK prefix pizza_order_id.
 CREATE INDEX ix_order_item_pizza_id ON order_item(pizza_id);
-CREATE INDEX ix_pizza_ingredient_ingredient_id ON pizza_ingredient(ingredient_id);
-CREATE INDEX ix_pizza_order_active_created ON pizza_order(created_at DESC) WHERE status IN ('new','confirmed','preparing','out_for_delivery');
+CREATE INDEX ix_pizza_order_open_created ON pizza_order(created_at DESC) WHERE status IN ('new','confirmed','preparing','ready');
