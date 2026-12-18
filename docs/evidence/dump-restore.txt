@@ -1,26 +1,11 @@
-Проверка дампа на отдельном чистом контейнере PostgreSQL 17:
+Проверка текстового SQL-дампа на локальном PostgreSQL 16.8 (Homebrew), 18.12.2026.
 
-psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f m.goloshchapov.sql
+Сформирован дамп m.goloshchapov.sql из тестовой базы и восстановлен на отдельную чистую временную базу coursework_restore_check_20261218 с ON_ERROR_STOP=1. Восстановление завершилось без ошибок.
 
-Восстановление завершилось успешно без ошибок. Сверка после восстановления:
-              List of relations
- Schema |       Name       | Type  |  Owner   
---------+------------------+-------+----------
- public | customer         | table | postgres
- public | ingredient       | table | postgres
- public | order_item       | table | postgres
- public | pizza            | table | postgres
- public | pizza_ingredient | table | postgres
- public | pizza_order      | table | postgres
-(6 rows)
+Контроль количества строк после восстановления:
+customer      15
+pizza         15
+pizza_order   18
+order_item    18
 
-       tbl        | count 
-------------------+-------
- customer         |    15
- pizza            |    15
- ingredient       |    15
- pizza_ingredient |    57
- pizza_order      |    18
- order_item       |    18
-(6 rows)
-
+Временные тестовые базы после проверки удалены. Docker Compose в этой среде недоступен, поэтому этот результат не является проверкой контейнера PostgreSQL 17.
