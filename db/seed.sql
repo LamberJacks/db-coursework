@@ -37,3 +37,21 @@ SELECT o.pizza_order_id,
        p.base_price
 FROM pizza_order AS o
 JOIN pizza AS p ON p.pizza_id = ((o.pizza_order_id - 1) % 15) + 1;
+
+-- Test data for review. customer_id and pizza_id refer to the seed records above.
+INSERT INTO review (customer_id, pizza_id, rating, comment, created_at) VALUES
+(1, 1, 5, 'Classic taste and a good thin crust.', now() - interval '14 days'),
+(2, 3, 5, 'Great pepperoni, nicely balanced flavor.', now() - interval '13 days'),
+(3, 4, 4, 'Rich cheese flavor, very filling.', now() - interval '12 days'),
+(4, 5, 5, 'Fresh vegetables and a light taste.', now() - interval '11 days'),
+(5, 6, 4, 'Good combination of sweet and savory.', now() - interval '10 days'),
+(6, 7, 5, 'The barbecue sauce tastes excellent.', now() - interval '9 days'),
+(7, 8, 4, 'Lots of mushrooms and a soft base.', now() - interval '8 days'),
+(8, 9, 5, 'Spicy and flavorful, just as expected.', now() - interval '7 days'),
+(9, 10, 4, 'The pesto gives it a distinctive taste.', now() - interval '6 days'),
+(10, 11, 5, 'Simple, fresh, and delicious.', now() - interval '5 days'),
+(11, 12, 4, 'Good vegetarian option.', now() - interval '4 days'),
+(12, 13, 5, 'Plenty of toppings and a generous portion.', now() - interval '3 days'),
+(13, 14, 4, 'Nice balance of spinach and feta.', now() - interval '2 days'),
+(14, 2, 5, 'Large size is worth the price.', now() - interval '1 day'),
+(15, 15, 5, 'A good small pizza for kids.', now());

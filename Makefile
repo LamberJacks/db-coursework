@@ -20,3 +20,6 @@ test:
 
 open:
 	docker compose exec postgres psql -X -U postgres -d 'm.goloshchapov'
+reset:
+	docker compose down -v
+	docker compose up -d

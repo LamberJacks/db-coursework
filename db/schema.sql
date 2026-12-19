@@ -62,3 +62,20 @@ CREATE INDEX ix_pizza_order_customer_id ON pizza_order(customer_id);
 -- uq_order_item_pizza already indexes the FK prefix pizza_order_id.
 CREATE INDEX ix_order_item_pizza_id ON order_item(pizza_id);
 CREATE INDEX ix_pizza_order_open_created ON pizza_order(created_at DESC) WHERE status IN ('new','confirmed','preparing','ready');
+
+-- New table: customer reviews of pizzas.
+CREATE TABLE review (
+  review_id bigint GENERATED ALWAYS AS IDENTITY,
+  customer_id bigint NOT NULL,
+  pizza_id bigint NOT NULL,
+  rating smallint NOT NULL,
+  comment text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT pk_review PRIMARY KEY (review_id),
+  CONSTRAINT ck_review_rating CHECK (rating BETWEEN 1 AND 5),
+  CONSTRAINT fk_review_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_review_pizza FOREIGN KEY (pizza_id) REFERENCES pizza(pizza_id) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE INDEX ix_review_customer_id ON review(customer_id);
+CREATE INDEX ix_review_pizza_id ON review(pizza_id);
